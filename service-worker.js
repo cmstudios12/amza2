@@ -1,0 +1,11 @@
+const CACHE="amzas-cafe-v1";
+const FILES=["./","./index.html","./track-order.html","./offline.html","./manifest.webmanifest","./icons/icon-192.png","./icons/icon-512.png"];
+self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));self.skipWaiting()});
+self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim()});
+self.addEventListener("fetch",e=>{
+ if(e.request.method!=="GET")return;
+ const u=new URL(e.request.url);
+ if(u.hostname.includes("supabase.co")||u.hostname.includes("tile.openstreetmap.org")){e.respondWith(fetch(e.request));return}
+ if(e.request.mode==="navigate"){e.respondWith(fetch(e.request).catch(()=>caches.match("./offline.html")));return}
+ e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));
+});

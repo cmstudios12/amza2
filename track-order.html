@@ -1,0 +1,1892 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#e73321" />
+    <meta name="application-name" content="Amza's Cafe" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Amza's Cafe" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+    <title>Track Order | Amza's Cafe Fast Food</title>
+    <meta name="description"
+        content="Track your Amza's Cafe Fast Food order using your tracking code and phone number." />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap"
+        rel="stylesheet" />
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        :root {
+            --bg: #0d0d0d;
+            --surface: #161616;
+            --surface-2: #1d1d1d;
+            --cream: #fff4de;
+            --text: #fffaf2;
+            --muted: #b8b0a5;
+            --red: #e73321;
+            --orange: #ff8a00;
+            --yellow: #ffc83d;
+            --green: #20b26b;
+            --blue: #3597f5;
+            --line: rgba(255, 255, 255, .09);
+            --shadow: 0 24px 65px rgba(0, 0, 0, .34);
+            --radius-lg: 30px;
+            --radius-md: 20px;
+            --max-width: 1120px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            min-height: 100vh;
+            color: var(--text);
+            background:
+                radial-gradient(circle at 8% 8%, rgba(231, 51, 33, .16), transparent 28%),
+                radial-gradient(circle at 92% 12%, rgba(255, 138, 0, .11), transparent 30%),
+                var(--bg);
+            font-family: "DM Sans", sans-serif;
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        button,
+        input {
+            font: inherit;
+        }
+
+        button {
+            border: 0;
+            cursor: pointer;
+        }
+
+        .container {
+            width: min(var(--max-width), calc(100% - 32px));
+            margin-inline: auto;
+        }
+
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(13, 13, 13, .88);
+            border-bottom: 1px solid var(--line);
+            backdrop-filter: blur(18px);
+        }
+
+        .nav {
+            min-height: 82px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-mark {
+            width: 48px;
+            height: 48px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            background: linear-gradient(145deg, var(--red), var(--orange));
+            border-radius: 16px;
+            box-shadow: 0 12px 30px rgba(231, 51, 33, .28);
+            font-family: "Manrope", sans-serif;
+            font-size: 1.2rem;
+            font-weight: 900;
+        }
+
+        .brand-copy strong {
+            display: block;
+            font-family: "Manrope", sans-serif;
+            font-size: 1rem;
+            line-height: 1.1;
+        }
+
+        .brand-copy span {
+            color: var(--muted);
+            font-size: .77rem;
+        }
+
+        .nav-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            min-height: 48px;
+            padding: 0 18px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            border-radius: 15px;
+            font-weight: 900;
+            transition: .25s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-primary {
+            color: #fff;
+            background: linear-gradient(135deg, var(--red), var(--orange));
+            box-shadow: 0 14px 34px rgba(231, 51, 33, .22);
+        }
+
+        .btn-secondary {
+            color: #fff;
+            background: var(--surface-2);
+            border: 1px solid var(--line);
+        }
+
+        .hero {
+            padding: 74px 0 34px;
+            text-align: center;
+        }
+
+        .eyebrow {
+            width: fit-content;
+            margin: 0 auto 18px;
+            padding: 9px 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            color: var(--cream);
+            background: rgba(255, 138, 0, .11);
+            border: 1px solid rgba(255, 138, 0, .25);
+            border-radius: 999px;
+            font-size: .78rem;
+            font-weight: 900;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+        }
+
+        .hero h1 {
+            max-width: 760px;
+            margin: 0 auto;
+            font-family: "Manrope", sans-serif;
+            font-size: clamp(2.8rem, 7vw, 5.7rem);
+            line-height: .98;
+            letter-spacing: -.055em;
+        }
+
+        .hero h1 span {
+            color: transparent;
+            background: linear-gradient(90deg, var(--orange), var(--yellow));
+            -webkit-background-clip: text;
+            background-clip: text;
+        }
+
+        .hero p {
+            max-width: 650px;
+            margin: 22px auto 0;
+            color: var(--muted);
+            font-size: 1rem;
+            line-height: 1.75;
+        }
+
+        .tracker-section {
+            padding: 30px 0 90px;
+        }
+
+        .tracker-layout {
+            display: grid;
+            grid-template-columns: .85fr 1.15fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .card {
+            background: linear-gradient(145deg, #1a1a1a, #121212);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+        }
+
+        .search-card {
+            padding: 30px;
+            position: sticky;
+            top: 106px;
+        }
+
+        .search-card h2 {
+            margin-bottom: 10px;
+            font-family: "Manrope", sans-serif;
+            font-size: 1.55rem;
+        }
+
+        .search-card>p {
+            margin-bottom: 25px;
+            color: var(--muted);
+            line-height: 1.65;
+        }
+
+        .form-group {
+            margin-bottom: 17px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #eee4da;
+            font-size: .87rem;
+            font-weight: 800;
+        }
+
+        .input-wrap {
+            position: relative;
+        }
+
+        .input-wrap i {
+            position: absolute;
+            left: 17px;
+            top: 50%;
+            color: #7e756c;
+            transform: translateY(-50%);
+        }
+
+        .input-wrap input {
+            width: 100%;
+            height: 54px;
+            padding: 0 16px 0 47px;
+            color: #fff;
+            background: #101010;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            outline: 0;
+            transition: .25s ease;
+        }
+
+        .input-wrap input:focus {
+            border-color: var(--orange);
+            box-shadow: 0 0 0 4px rgba(255, 138, 0, .09);
+        }
+
+        .input-wrap input::placeholder {
+            color: #726a63;
+        }
+
+        .track-btn {
+            width: 100%;
+            margin-top: 6px;
+        }
+
+        .track-btn:disabled {
+            cursor: not-allowed;
+            opacity: .6;
+            transform: none;
+        }
+
+        .search-help {
+            margin-top: 20px;
+            padding: 15px;
+            color: #d6cdc4;
+            background: rgba(255, 255, 255, .04);
+            border: 1px solid var(--line);
+            border-radius: 15px;
+            font-size: .84rem;
+            line-height: 1.55;
+        }
+
+        .search-help i {
+            margin-right: 7px;
+            color: var(--orange);
+        }
+
+        .result-card {
+            min-height: 470px;
+            padding: 30px;
+        }
+
+        .initial-state,
+        .loading-state,
+        .error-state {
+            min-height: 410px;
+            display: grid;
+            place-items: center;
+            text-align: center;
+        }
+
+        .state-icon {
+            width: 76px;
+            height: 76px;
+            margin: 0 auto 18px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            background: linear-gradient(145deg, var(--red), var(--orange));
+            border-radius: 24px;
+            font-size: 1.7rem;
+            box-shadow: 0 18px 40px rgba(231, 51, 33, .24);
+        }
+
+        .initial-state h3,
+        .loading-state h3,
+        .error-state h3 {
+            margin-bottom: 9px;
+            font-family: "Manrope", sans-serif;
+            font-size: 1.35rem;
+        }
+
+        .initial-state p,
+        .loading-state p,
+        .error-state p {
+            max-width: 430px;
+            color: var(--muted);
+            line-height: 1.65;
+        }
+
+        .loading-state .state-icon i {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .order-result {
+            display: none;
+        }
+
+        .order-result.show {
+            display: block;
+        }
+
+        .order-top {
+            padding-bottom: 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            gap: 20px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .order-label {
+            margin-bottom: 7px;
+            color: var(--muted);
+            font-size: .76rem;
+            font-weight: 900;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+        }
+
+        .order-number {
+            font-family: "Manrope", sans-serif;
+            font-size: 1.8rem;
+            line-height: 1.1;
+        }
+
+        .status-pill {
+            padding: 10px 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #fff;
+            background: var(--orange);
+            border-radius: 999px;
+            font-size: .82rem;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+
+        .status-pill.pending {
+            background: #9a6b00;
+        }
+
+        .status-pill.accepted {
+            background: var(--blue);
+        }
+
+        .status-pill.preparing {
+            background: var(--orange);
+        }
+
+        .status-pill.ready {
+            background: var(--green);
+        }
+
+        .status-pill.out_for_delivery {
+            background: #7357e8;
+        }
+
+        .status-pill.completed {
+            background: #17864e;
+        }
+
+        .status-pill.cancelled,
+        .status-pill.rejected {
+            background: var(--red);
+        }
+
+        .progress-wrap {
+            margin: 30px 0;
+            padding: 24px;
+            background: #101010;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-md);
+        }
+
+        .progress-head {
+            margin-bottom: 23px;
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .progress-head h3 {
+            font-family: "Manrope", sans-serif;
+            font-size: 1.18rem;
+        }
+
+        .progress-head span {
+            color: var(--muted);
+            font-size: .85rem;
+        }
+
+        .timeline {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+
+        .timeline::before {
+            content: "";
+            position: absolute;
+            top: 23px;
+            left: 10%;
+            right: 10%;
+            height: 3px;
+            background: #2a2a2a;
+            border-radius: 999px;
+        }
+
+        .timeline-progress {
+            position: absolute;
+            top: 23px;
+            left: 10%;
+            width: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--red), var(--orange), var(--green));
+            border-radius: 999px;
+            transition: width .5s ease;
+        }
+
+        .step {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+        }
+
+        .step-icon {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 11px;
+            display: grid;
+            place-items: center;
+            color: #8d857e;
+            background: #222;
+            border: 4px solid #101010;
+            border-radius: 50%;
+            transition: .3s ease;
+        }
+
+        .step.active .step-icon,
+        .step.done .step-icon {
+            color: #fff;
+            background: linear-gradient(145deg, var(--red), var(--orange));
+        }
+
+        .step.done .step-icon {
+            background: var(--green);
+        }
+
+        .step strong {
+            display: block;
+            font-size: .8rem;
+        }
+
+        .step span {
+            color: var(--muted);
+            font-size: .7rem;
+        }
+
+        .order-info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+
+        .info-box {
+            padding: 18px;
+            background: rgba(255, 255, 255, .035);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+        }
+
+        .info-box i {
+            margin-bottom: 12px;
+            color: var(--orange);
+            font-size: 1rem;
+        }
+
+        .info-box span {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--muted);
+            font-size: .75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+        }
+
+        .info-box strong {
+            font-size: .95rem;
+            line-height: 1.45;
+        }
+
+        .refresh-row {
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            color: var(--muted);
+            font-size: .82rem;
+        }
+
+        .refresh-btn {
+            min-height: 42px;
+            padding: 0 14px;
+            color: #fff;
+            background: #242424;
+            border: 1px solid var(--line);
+            border-radius: 13px;
+            font-weight: 800;
+        }
+
+        .cancelled-note {
+            display: none;
+            margin-top: 20px;
+            padding: 17px;
+            color: #ffd9d4;
+            background: rgba(231, 51, 33, .1);
+            border: 1px solid rgba(231, 51, 33, .28);
+            border-radius: 15px;
+            line-height: 1.55;
+        }
+
+        .cancelled-note.show {
+            display: block;
+        }
+
+        .footer {
+            padding: 32px 0;
+            color: #8f8780;
+            background: #080808;
+            border-top: 1px solid var(--line);
+            font-size: .84rem;
+            text-align: center;
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 24px;
+            z-index: 300;
+            min-width: min(360px, calc(100% - 30px));
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #fff;
+            background: #171717;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            box-shadow: var(--shadow);
+            opacity: 0;
+            pointer-events: none;
+            transform: translate(-50%, 90px);
+            transition: .3s ease;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        .toast i {
+            color: var(--orange);
+        }
+
+        @media (max-width: 860px) {
+            .tracker-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .search-card {
+                position: static;
+            }
+
+            .timeline {
+                grid-template-columns: 1fr;
+                gap: 18px;
+            }
+
+            .timeline::before,
+            .timeline-progress {
+                display: none;
+            }
+
+            .step {
+                display: grid;
+                grid-template-columns: 48px 1fr;
+                align-items: center;
+                gap: 13px;
+                text-align: left;
+            }
+
+            .step-icon {
+                margin: 0;
+            }
+
+            .step span {
+                display: block;
+            }
+        }
+
+        @media (max-width: 620px) {
+            .brand-copy span {
+                display: none;
+            }
+
+            .nav-actions .btn span {
+                display: none;
+            }
+
+            .hero {
+                padding-top: 52px;
+            }
+
+            .hero h1 {
+                font-size: clamp(2.7rem, 14vw, 4.2rem);
+            }
+
+            .search-card,
+            .result-card {
+                padding: 22px;
+            }
+
+            .order-top,
+            .progress-head,
+            .refresh-row {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .order-info-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .refresh-btn {
+                width: 100%;
+            }
+        }
+
+        /* LIVE DELIVERY TRACKING */
+        .live-delivery-panel {
+            margin: 28px 0;
+            overflow: hidden;
+            background: #101010;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-md);
+        }
+
+        .live-delivery-head {
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .live-delivery-head h3 {
+            font-family: "Manrope", sans-serif;
+            font-size: 1.08rem;
+        }
+
+        .live-delivery-head p {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: .78rem;
+        }
+
+        .live-badge {
+            padding: 8px 11px;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            color: #dbffeb;
+            background: rgba(32, 178, 107, .13);
+            border: 1px solid rgba(32, 178, 107, .26);
+            border-radius: 999px;
+            font-size: .73rem;
+            font-weight: 900;
+        }
+
+        .live-badge.offline {
+            color: #ffd8d4;
+            background: rgba(231, 51, 33, .12);
+            border-color: rgba(231, 51, 33, .25);
+        }
+
+        .live-pulse {
+            width: 8px;
+            height: 8px;
+            background: var(--green);
+            border-radius: 50%;
+            box-shadow: 0 0 0 6px rgba(32, 178, 107, .12);
+        }
+
+        .live-badge.offline .live-pulse {
+            background: var(--red);
+            box-shadow: 0 0 0 6px rgba(231, 51, 33, .12);
+        }
+
+        #customerLiveMap {
+            height: 390px;
+            background: #202020;
+        }
+
+        .leaflet-container {
+            font-family: "DM Sans", sans-serif;
+        }
+
+        .leaflet-popup-content-wrapper,
+        .leaflet-popup-tip {
+            color: #fff;
+            background: #171717;
+        }
+
+        .map-marker {
+            width: 40px;
+            height: 40px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            border: 4px solid #fff;
+            border-radius: 50%;
+            box-shadow: 0 9px 22px rgba(0, 0, 0, .36);
+        }
+
+        .map-marker.driver {
+            background: linear-gradient(145deg, var(--red), var(--orange));
+        }
+
+        .map-marker.customer {
+            background: var(--green);
+        }
+
+        .map-marker.store {
+            background: var(--purple);
+        }
+
+        .driver-card {
+            margin: 24px 0;
+            padding: 20px;
+            display: none;
+            grid-template-columns: auto 1fr auto;
+            align-items: center;
+            gap: 16px;
+            background: rgba(255, 255, 255, .035);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+        }
+
+        .driver-card.show {
+            display: grid;
+        }
+
+        .driver-avatar {
+            width: 58px;
+            height: 58px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            background: linear-gradient(145deg, var(--red), var(--orange));
+            border-radius: 18px;
+            font-family: "Manrope", sans-serif;
+            font-size: 1.25rem;
+            font-weight: 900;
+        }
+
+        .driver-card h3 {
+            font-family: "Manrope", sans-serif;
+            font-size: 1rem;
+        }
+
+        .driver-card p {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: .8rem;
+            line-height: 1.45;
+        }
+
+        .driver-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .driver-action {
+            width: 42px;
+            height: 42px;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            background: #252525;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+        }
+
+        .live-metrics {
+            padding: 16px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            border-top: 1px solid var(--line);
+        }
+
+        .live-metric {
+            padding: 12px;
+            background: #171717;
+            border-radius: 12px;
+        }
+
+        .live-metric span {
+            display: block;
+            color: var(--muted);
+            font-size: .68rem;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+        }
+
+        .live-metric strong {
+            display: block;
+            margin-top: 4px;
+            font-size: .84rem;
+        }
+
+        .arrival-banner {
+            display: none;
+            margin-top: 20px;
+            padding: 17px;
+            color: #dcffeb;
+            background: rgba(32, 178, 107, .1);
+            border: 1px solid rgba(32, 178, 107, .25);
+            border-radius: 15px;
+            line-height: 1.55;
+        }
+
+        .arrival-banner.show {
+            display: block;
+        }
+
+        @media (max-width: 700px) {
+            #customerLiveMap {
+                height: 320px;
+            }
+
+            .live-metrics {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .driver-card {
+                grid-template-columns: auto 1fr;
+            }
+
+            .driver-actions {
+                grid-column: 1 / -1;
+            }
+
+            .driver-action {
+                flex: 1;
+                width: auto;
+            }
+        }
+    
+        body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+        .install-app-button{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:250;
+        min-height:50px;padding:0 18px;display:none;align-items:center;justify-content:center;gap:9px;color:#fff;
+        background:linear-gradient(135deg,var(--red),var(--orange));border-radius:16px;
+        box-shadow:0 18px 42px rgba(231,51,33,.34);font-weight:900}
+        .install-app-button.show{display:inline-flex}
+    </style>
+</head>
+
+<body>
+    <header class="header">
+        <div class="container nav">
+            <a href="index.html" class="brand">
+                <div class="brand-mark">A</div>
+                <div class="brand-copy">
+                    <strong>Amza's Cafe</strong>
+                    <span>Fast Food · Kamagugu Crest</span>
+                </div>
+            </a>
+
+            <div class="nav-actions">
+                <a href="index.html#menu" class="btn btn-secondary">
+                    <i class="fa-solid fa-utensils"></i>
+                    <span>View Menu</span>
+                </a>
+
+                <a href="index.html" class="btn btn-primary">
+                    <i class="fa-solid fa-house"></i>
+                    <span>Home</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="container">
+                <div class="eyebrow">
+                    <i class="fa-solid fa-location-crosshairs"></i>
+                    Live order tracking
+                </div>
+
+                <h1>See where your <span>order is now.</span></h1>
+
+                <p>
+                    Enter the tracking code shown after checkout together with the phone
+                    number used when placing the order.
+                </p>
+            </div>
+        </section>
+
+        <section class="tracker-section">
+            <div class="container tracker-layout">
+                <aside class="card search-card">
+                    <h2>Track your order</h2>
+                    <p>
+                        For your privacy, both the tracking code and customer phone number
+                        must match the order.
+                    </p>
+
+                    <form id="trackForm">
+                        <div class="form-group">
+                            <label for="trackingCode">Tracking code</label>
+                            <div class="input-wrap">
+                                <i class="fa-solid fa-barcode"></i>
+                                <input type="text" id="trackingCode" placeholder="Example: A1B2C3D4E5" maxlength="20"
+                                    autocomplete="off" required />
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="customerPhone">Phone number</label>
+                            <div class="input-wrap">
+                                <i class="fa-solid fa-phone"></i>
+                                <input type="tel" id="customerPhone" placeholder="Example: 071 234 5678" maxlength="20"
+                                    autocomplete="tel" required />
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary track-btn" id="trackButton">
+                            <i class="fa-solid fa-magnifying-glass-location"></i>
+                            Track my order
+                        </button>
+                    </form>
+
+                    <div class="search-help">
+                        <i class="fa-solid fa-circle-info"></i>
+                        Your tracking code is provided on the order confirmation page after
+                        you successfully place an order.
+                    </div>
+                </aside>
+
+                <section class="card result-card" id="resultCard">
+                    <div class="initial-state" id="initialState">
+                        <div>
+                            <div class="state-icon">
+                                <i class="fa-solid fa-bag-shopping"></i>
+                            </div>
+                            <h3>Your order status will appear here</h3>
+                            <p>
+                                Use the form to securely check whether your order has been
+                                received, accepted, prepared, dispatched or completed.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="loading-state" id="loadingState" hidden>
+                        <div>
+                            <div class="state-icon">
+                                <i class="fa-solid fa-spinner"></i>
+                            </div>
+                            <h3>Checking your order</h3>
+                            <p>Please wait while we retrieve the latest status.</p>
+                        </div>
+                    </div>
+
+                    <div class="error-state" id="errorState" hidden>
+                        <div>
+                            <div class="state-icon">
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                            </div>
+                            <h3 id="errorTitle">Order not found</h3>
+                            <p id="errorMessage">
+                                Please check the tracking code and phone number, then try again.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="order-result" id="orderResult">
+                        <div class="order-top">
+                            <div>
+                                <div class="order-label">Order number</div>
+                                <div class="order-number" id="orderNumber">AMZ-0000</div>
+                            </div>
+
+                            <div class="status-pill pending" id="statusPill">
+                                <i class="fa-solid fa-clock"></i>
+                                <span id="statusText">Pending</span>
+                            </div>
+                        </div>
+
+                        <div class="progress-wrap">
+                            <div class="progress-head">
+                                <div>
+                                    <h3>Order progress</h3>
+                                    <span id="progressMessage">Your order has been received.</span>
+                                </div>
+
+                                <span id="lastUpdated">Updated just now</span>
+                            </div>
+
+                            <div class="timeline" id="timeline">
+                                <div class="timeline-progress" id="timelineProgress"></div>
+
+                                <div class="step" data-step="pending">
+                                    <div class="step-icon">
+                                        <i class="fa-solid fa-receipt"></i>
+                                    </div>
+                                    <div>
+                                        <strong>Received</strong>
+                                        <span>Order sent to the store</span>
+                                    </div>
+                                </div>
+
+                                <div class="step" data-step="accepted">
+                                    <div class="step-icon">
+                                        <i class="fa-solid fa-circle-check"></i>
+                                    </div>
+                                    <div>
+                                        <strong>Accepted</strong>
+                                        <span>The kitchen accepted it</span>
+                                    </div>
+                                </div>
+
+                                <div class="step" data-step="preparing">
+                                    <div class="step-icon">
+                                        <i class="fa-solid fa-fire-burner"></i>
+                                    </div>
+                                    <div>
+                                        <strong>Preparing</strong>
+                                        <span>Your food is being made</span>
+                                    </div>
+                                </div>
+
+                                <div class="step" data-step="ready">
+                                    <div class="step-icon">
+                                        <i class="fa-solid fa-bag-shopping"></i>
+                                    </div>
+                                    <div>
+                                        <strong>Ready</strong>
+                                        <span>Ready or leaving the store</span>
+                                    </div>
+                                </div>
+
+                                <div class="step" data-step="completed">
+                                    <div class="step-icon">
+                                        <i class="fa-solid fa-flag-checkered"></i>
+                                    </div>
+                                    <div>
+                                        <strong>Completed</strong>
+                                        <span>Order successfully completed</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+
+                        <div class="driver-card" id="driverCard">
+                            <div class="driver-avatar" id="driverAvatar">D</div>
+                            <div>
+                                <h3 id="driverName">Your driver</h3>
+                                <p id="driverVehicle">Vehicle details will appear here.</p>
+                            </div>
+                            <div class="driver-actions">
+                                <a class="driver-action" id="callDriverButton" href="#" aria-label="Call driver">
+                                    <i class="fa-solid fa-phone"></i>
+                                </a>
+                                <a class="driver-action" id="whatsappDriverButton" href="#" target="_blank"
+                                    rel="noopener" aria-label="WhatsApp driver">
+                                    <i class="fa-brands fa-whatsapp"></i>
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="live-delivery-panel" id="liveDeliveryPanel">
+                            <div class="live-delivery-head">
+                                <div>
+                                    <h3>Live delivery map</h3>
+                                    <p>Watch your driver move toward your delivery location.</p>
+                                </div>
+                                <div class="live-badge offline" id="liveGpsBadge">
+                                    <span class="live-pulse"></span>
+                                    <span id="liveGpsText">Waiting for driver GPS</span>
+                                </div>
+                            </div>
+
+                            <div id="customerLiveMap"></div>
+
+                            <div class="live-metrics">
+                                <div class="live-metric">
+                                    <span>ETA</span>
+                                    <strong id="liveEta">—</strong>
+                                </div>
+                                <div class="live-metric">
+                                    <span>Distance</span>
+                                    <strong id="liveDistance">—</strong>
+                                </div>
+                                <div class="live-metric">
+                                    <span>Driver speed</span>
+                                    <strong id="liveSpeed">—</strong>
+                                </div>
+                                <div class="live-metric">
+                                    <span>GPS updated</span>
+                                    <strong id="liveUpdated">—</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="arrival-banner" id="arrivalBanner">
+                            <strong><i class="fa-solid fa-motorcycle"></i> Your driver is arriving!</strong>
+                            <div>Please be ready to receive your order.</div>
+                        </div>
+
+                        <div class="order-info-grid">
+                            <div class="info-box">
+                                <i class="fa-solid fa-user"></i>
+                                <span>Customer</span>
+                                <strong id="customerName">—</strong>
+                            </div>
+
+                            <div class="info-box">
+                                <i class="fa-solid fa-box"></i>
+                                <span>Order type</span>
+                                <strong id="fulfilmentType">—</strong>
+                            </div>
+
+                            <div class="info-box">
+                                <i class="fa-solid fa-credit-card"></i>
+                                <span>Payment</span>
+                                <strong id="paymentStatus">—</strong>
+                            </div>
+
+                            <div class="info-box">
+                                <i class="fa-solid fa-coins"></i>
+                                <span>Total</span>
+                                <strong id="orderTotal">—</strong>
+                            </div>
+
+                            <div class="info-box">
+                                <i class="fa-solid fa-clock"></i>
+                                <span>Estimated ready time</span>
+                                <strong id="estimatedReady">—</strong>
+                            </div>
+
+                            <div class="info-box">
+                                <i class="fa-solid fa-calendar-day"></i>
+                                <span>Order placed</span>
+                                <strong id="createdAt">—</strong>
+                            </div>
+                        </div>
+
+                        <div class="cancelled-note" id="cancelledNote">
+                            <strong>This order is no longer active.</strong>
+                            <div id="cancelledMessage">
+                                Please contact Amza's Cafe if you need more information.
+                            </div>
+                        </div>
+
+                        <div class="refresh-row">
+                            <span id="trackingReference">Tracking code: —</span>
+
+                            <button class="refresh-btn" id="refreshButton">
+                                <i class="fa-solid fa-rotate"></i>
+                                Refresh status
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </section>
+    </main>
+
+    <button class="install-app-button" id="installAppButton" type="button">
+      <i class="fa-solid fa-download"></i> Install Amza's App
+    </button>
+    <footer class="footer">
+        <div class="container">
+            © <span id="year"></span> Amza's Cafe Fast Food · Kamagugu Crest, Mbombela
+        </div>
+    </footer>
+
+    <div class="toast" id="toast">
+        <i class="fa-solid fa-circle-info"></i>
+        <span id="toastMessage"></span>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script>
+        "use strict";
+
+        const SUPABASE_URL = "https://dspzybzddofebiwsmqau.supabase.co";
+        const SUPABASE_ANON_KEY =
+            "sb_publishable_qmhqHjQvuBPVuqPOsMA8gQ_Vutsql7A";
+
+        const supabaseClient = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_ANON_KEY
+        );
+
+        const statusConfig = {
+            pending: {
+                text: "Pending",
+                icon: "fa-solid fa-clock",
+                message: "Your order has been received and is waiting for acceptance.",
+                step: 0
+            },
+            accepted: {
+                text: "Accepted",
+                icon: "fa-solid fa-circle-check",
+                message: "Amza's Cafe has accepted your order.",
+                step: 1
+            },
+            preparing: {
+                text: "Preparing",
+                icon: "fa-solid fa-fire-burner",
+                message: "The kitchen is preparing your food now.",
+                step: 2
+            },
+            ready: {
+                text: "Ready",
+                icon: "fa-solid fa-bag-shopping",
+                message: "Your order is ready for collection.",
+                step: 3
+            },
+            out_for_delivery: {
+                text: "Out for delivery",
+                icon: "fa-solid fa-motorcycle",
+                message: "Your order has left the store and is on the way.",
+                step: 3
+            },
+            completed: {
+                text: "Completed",
+                icon: "fa-solid fa-flag-checkered",
+                message: "Your order has been completed successfully.",
+                step: 4
+            },
+            cancelled: {
+                text: "Cancelled",
+                icon: "fa-solid fa-ban",
+                message: "This order was cancelled.",
+                step: -1
+            },
+            rejected: {
+                text: "Rejected",
+                icon: "fa-solid fa-circle-xmark",
+                message: "The store could not accept this order.",
+                step: -1
+            }
+        };
+
+        let lastTrackingCode = "";
+        let lastPhone = "";
+        let currentOrder = null;
+        let liveTrackingTimer = null;
+        let deliveryRealtimeChannel = null;
+        let liveMap = null;
+        let driverMarker = null;
+        let customerMarker = null;
+        let storeMarker = null;
+        let routeLine = null;
+        let lastLivePayload = null;
+
+        const trackForm = document.getElementById("trackForm");
+        const trackButton = document.getElementById("trackButton");
+        const initialState = document.getElementById("initialState");
+        const loadingState = document.getElementById("loadingState");
+        const errorState = document.getElementById("errorState");
+        const orderResult = document.getElementById("orderResult");
+
+        document.getElementById("year").textContent = new Date().getFullYear();
+
+        function money(value) {
+            return new Intl.NumberFormat("en-ZA", {
+                style: "currency",
+                currency: "ZAR"
+            }).format(Number(value || 0));
+        }
+
+        function formatDate(value) {
+            if (!value) return "Not available";
+
+            const date = new Date(value);
+
+            return new Intl.DateTimeFormat("en-ZA", {
+                dateStyle: "medium",
+                timeStyle: "short"
+            }).format(date);
+        }
+
+        function formatFulfilment(value) {
+            if (value === "delivery") return "Delivery";
+            if (value === "collection") return "Collection";
+            return "Not available";
+        }
+
+        function formatPayment(value) {
+            const labels = {
+                unpaid: "Unpaid",
+                pending: "Payment pending",
+                paid: "Paid",
+                failed: "Payment failed",
+                refunded: "Refunded"
+            };
+
+            return labels[value] || "Not available";
+        }
+
+        function showState(state) {
+            initialState.hidden = state !== "initial";
+            loadingState.hidden = state !== "loading";
+            errorState.hidden = state !== "error";
+            orderResult.classList.toggle("show", state === "result");
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById("toast");
+            document.getElementById("toastMessage").textContent = message;
+            toast.classList.add("show");
+
+            clearTimeout(showToast.timer);
+            showToast.timer = setTimeout(() => {
+                toast.classList.remove("show");
+            }, 2500);
+        }
+
+        function setLoading(isLoading) {
+            trackButton.disabled = isLoading;
+            trackButton.innerHTML = isLoading
+                ? '<i class="fa-solid fa-spinner fa-spin"></i> Checking order'
+                : '<i class="fa-solid fa-magnifying-glass-location"></i> Track my order';
+        }
+
+        function updateTimeline(status) {
+            const config = statusConfig[status] || statusConfig.pending;
+            const steps = [...document.querySelectorAll(".step")];
+            const progress = document.getElementById("timelineProgress");
+
+            steps.forEach((step, index) => {
+                step.classList.remove("active", "done");
+
+                if (config.step >= 0) {
+                    if (index < config.step) step.classList.add("done");
+                    if (index === config.step) step.classList.add("active");
+                }
+            });
+
+            const widths = ["0%", "20%", "45%", "70%", "80%"];
+            progress.style.width =
+                config.step >= 0 ? widths[config.step] : "0%";
+        }
+
+        function renderOrder(order) {
+            currentOrder = order;
+
+            const config = statusConfig[order.status] || statusConfig.pending;
+            const statusPill = document.getElementById("statusPill");
+            const cancelledNote = document.getElementById("cancelledNote");
+
+            document.getElementById("orderNumber").textContent =
+                order.order_number || "Order";
+
+            document.getElementById("statusText").textContent = config.text;
+            document.getElementById("progressMessage").textContent = config.message;
+
+            statusPill.className = `status-pill ${order.status}`;
+            statusPill.querySelector("i").className = config.icon;
+
+            document.getElementById("customerName").textContent =
+                order.customer_name || "Customer";
+
+            document.getElementById("fulfilmentType").textContent =
+                formatFulfilment(order.fulfilment_type);
+
+            document.getElementById("paymentStatus").textContent =
+                formatPayment(order.payment_status);
+
+            document.getElementById("orderTotal").textContent =
+                money(order.total);
+
+            document.getElementById("estimatedReady").textContent =
+                formatDate(order.estimated_ready_at);
+
+            document.getElementById("createdAt").textContent =
+                formatDate(order.created_at);
+
+            document.getElementById("lastUpdated").textContent =
+                `Updated ${formatDate(order.updated_at)}`;
+
+            document.getElementById("trackingReference").textContent =
+                `Tracking code: ${order.tracking_code}`;
+
+            cancelledNote.classList.toggle(
+                "show",
+                order.status === "cancelled" || order.status === "rejected"
+            );
+
+            document.getElementById("cancelledMessage").textContent =
+                order.status === "rejected"
+                    ? "The store could not accept this order. Please contact Amza's Cafe for assistance."
+                    : "Please contact Amza's Cafe if you need more information.";
+
+            updateTimeline(order.status);
+            showState("result");
+        }
+
+
+        function cleanPhone(value) {
+            return String(value || "").replace(/\D/g, "");
+        }
+
+        function liveMarkerIcon(type) {
+            const icon = type === "driver"
+                ? "fa-solid fa-motorcycle"
+                : type === "customer"
+                    ? "fa-solid fa-house"
+                    : "fa-solid fa-utensils";
+
+            return L.divIcon({
+                className: "",
+                html: `<div class="map-marker ${type}"><i class="${icon}"></i></div>`,
+                iconSize: [40, 40],
+                iconAnchor: [20, 20]
+            });
+        }
+
+        function initLiveMap() {
+            if (liveMap || typeof L === "undefined") return;
+
+            liveMap = L.map("customerLiveMap").setView([-25.4658, 30.9853], 13);
+
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                maxZoom: 19,
+                attribution: "&copy; OpenStreetMap contributors"
+            }).addTo(liveMap);
+        }
+
+        function minutesAgo(value) {
+            if (!value) return Infinity;
+            return Math.max(0, (Date.now() - new Date(value).getTime()) / 60000);
+        }
+
+        function formatLiveUpdated(value) {
+            if (!value) return "—";
+            const mins = minutesAgo(value);
+
+            if (mins < 1) return "Just now";
+            if (mins < 60) return `${Math.floor(mins)} min ago`;
+
+            return formatDate(value);
+        }
+
+        function updateDriverCard(data) {
+            const hasDriver = Boolean(data?.driver_name);
+
+            document.getElementById("driverCard").classList.toggle("show", hasDriver);
+
+            if (!hasDriver) return;
+
+            document.getElementById("driverName").textContent = data.driver_name;
+            document.getElementById("driverAvatar").textContent =
+                data.driver_name.trim().charAt(0).toUpperCase() || "D";
+
+            const vehicle = [
+                data.vehicle_type,
+                data.vehicle_registration
+            ].filter(Boolean).join(" · ");
+
+            document.getElementById("driverVehicle").textContent =
+                vehicle || "Amza's Cafe delivery driver";
+
+            const phone = cleanPhone(data.driver_phone);
+
+            document.getElementById("callDriverButton").href =
+                phone ? `tel:${phone}` : "#";
+
+            document.getElementById("whatsappDriverButton").href =
+                phone ? `https://wa.me/${phone}` : "#";
+        }
+
+        function renderLiveMap(data) {
+            initLiveMap();
+            if (!liveMap) return;
+
+            const bounds = [];
+
+            const driverLat = Number(data?.driver_latitude);
+            const driverLng = Number(data?.driver_longitude);
+            const customerLat = Number(data?.delivery_latitude);
+            const customerLng = Number(data?.delivery_longitude);
+
+            const hasDriver = Number.isFinite(driverLat) && Number.isFinite(driverLng);
+            const hasCustomer = Number.isFinite(customerLat) && Number.isFinite(customerLng);
+
+            if (hasDriver) {
+                const driverPos = [driverLat, driverLng];
+                bounds.push(driverPos);
+
+                if (!driverMarker) {
+                    driverMarker = L.marker(driverPos, {
+                        icon: liveMarkerIcon("driver")
+                    })
+                        .addTo(liveMap)
+                        .bindPopup("Your driver");
+                } else {
+                    driverMarker.setLatLng(driverPos);
+                }
+            }
+
+            if (hasCustomer) {
+                const customerPos = [customerLat, customerLng];
+                bounds.push(customerPos);
+
+                if (!customerMarker) {
+                    customerMarker = L.marker(customerPos, {
+                        icon: liveMarkerIcon("customer")
+                    })
+                        .addTo(liveMap)
+                        .bindPopup("Your delivery location");
+                } else {
+                    customerMarker.setLatLng(customerPos);
+                }
+            }
+
+            if (hasDriver && hasCustomer) {
+                const points = [
+                    [driverLat, driverLng],
+                    [customerLat, customerLng]
+                ];
+
+                if (!routeLine) {
+                    routeLine = L.polyline(points, {
+                        color: "#ff8a00",
+                        weight: 5,
+                        opacity: .9,
+                        dashArray: "10,10"
+                    }).addTo(liveMap);
+                } else {
+                    routeLine.setLatLngs(points);
+                }
+
+                liveMap.fitBounds(points, {
+                    padding: [45, 45],
+                    maxZoom: 16
+                });
+            } else if (bounds.length) {
+                liveMap.setView(bounds[0], 15);
+            } else {
+                liveMap.setView([-25.4658, 30.9853], 13);
+            }
+
+            setTimeout(() => liveMap.invalidateSize(), 120);
+        }
+
+        function updateLiveMetrics(data) {
+            const badge = document.getElementById("liveGpsBadge");
+            const text = document.getElementById("liveGpsText");
+            const isFresh =
+                data?.driver_latitude !== null &&
+                data?.driver_longitude !== null &&
+                minutesAgo(data?.location_updated_at) <= 5;
+
+            badge.classList.toggle("offline", !isFresh);
+            text.textContent = isFresh
+                ? "Driver GPS live"
+                : "Waiting for driver GPS";
+
+            document.getElementById("liveEta").textContent =
+                data?.delivery_eta_minutes
+                    ? `${data.delivery_eta_minutes} min`
+                    : "Calculating";
+
+            document.getElementById("liveDistance").textContent =
+                data?.driver_distance_km !== null &&
+                    data?.driver_distance_km !== undefined
+                    ? `${Number(data.driver_distance_km).toFixed(1)} km`
+                    : "Calculating";
+
+            document.getElementById("liveSpeed").textContent =
+                data?.driver_speed_kmh !== null &&
+                    data?.driver_speed_kmh !== undefined
+                    ? `${Math.round(Number(data.driver_speed_kmh))} km/h`
+                    : "—";
+
+            document.getElementById("liveUpdated").textContent =
+                formatLiveUpdated(data?.location_updated_at);
+
+            const nearby =
+                Number(data?.driver_distance_km) > 0 &&
+                Number(data?.driver_distance_km) <= 0.5 &&
+                currentOrder?.status === "out_for_delivery";
+
+            document.getElementById("arrivalBanner")
+                .classList.toggle("show", nearby);
+        }
+
+        function updateLiveDelivery(data) {
+            lastLivePayload = data;
+            updateDriverCard(data);
+            updateLiveMetrics(data);
+            renderLiveMap(data);
+        }
+
+        async function fetchLiveDelivery() {
+            if (!lastTrackingCode || !lastPhone || !currentOrder) return;
+
+            if (
+                currentOrder.fulfilment_type !== "delivery" ||
+                ["cancelled", "rejected"].includes(currentOrder.status)
+            ) {
+                return;
+            }
+
+            try {
+                const { data, error } = await supabaseClient.rpc(
+                    "get_live_delivery_tracking",
+                    {
+                        p_tracking_code: lastTrackingCode,
+                        p_customer_phone: lastPhone
+                    }
+                );
+
+                if (error) throw error;
+
+                const result = Array.isArray(data) ? data[0] : data;
+
+                if (result) {
+                    updateLiveDelivery(result);
+                }
+            } catch (error) {
+                console.warn("Live delivery tracking error:", error);
+            }
+        }
+
+        function stopLiveTracking() {
+            if (liveTrackingTimer) {
+                clearInterval(liveTrackingTimer);
+                liveTrackingTimer = null;
+            }
+
+            if (deliveryRealtimeChannel) {
+                supabaseClient.removeChannel(deliveryRealtimeChannel);
+                deliveryRealtimeChannel = null;
+            }
+        }
+
+        function startLiveTracking() {
+            stopLiveTracking();
+
+            if (!currentOrder || currentOrder.fulfilment_type !== "delivery") return;
+
+            initLiveMap();
+            fetchLiveDelivery();
+
+            liveTrackingTimer = setInterval(fetchLiveDelivery, 5000);
+
+            deliveryRealtimeChannel = supabaseClient
+                .channel(`customer-live-delivery-${currentOrder.order_number}`)
+                .on(
+                    "postgres_changes",
+                    {
+                        event: "UPDATE",
+                        schema: "public",
+                        table: "orders",
+                        filter: `id=eq.${currentOrder.order_id || currentOrder.id}`
+                    },
+                    async () => {
+                        await trackOrder(lastTrackingCode, lastPhone, true);
+                    }
+                )
+                .subscribe();
+        }
+
+        async function trackOrder(trackingCode, phone, silent = false) {
+            const cleanCode = trackingCode.trim().toUpperCase();
+            const cleanPhone = phone.trim();
+
+            if (!cleanCode || !cleanPhone) {
+                showToast("Enter both your tracking code and phone number");
+                return;
+            }
+
+            lastTrackingCode = cleanCode;
+            lastPhone = cleanPhone;
+
+            if (!silent) {
+                setLoading(true);
+                showState("loading");
+            }
+
+            try {
+                const { data, error } = await supabaseClient.rpc("track_order", {
+                    p_tracking_code: cleanCode,
+                    p_customer_phone: cleanPhone
+                });
+
+                if (error) {
+                    throw error;
+                }
+
+                const order = Array.isArray(data) ? data[0] : data;
+
+                if (!order) {
+                    document.getElementById("errorTitle").textContent =
+                        "Order not found";
+                    document.getElementById("errorMessage").textContent =
+                        "The tracking code and phone number did not match an order. Please check both details and try again.";
+                    if (!silent) showState("error");
+                    return;
+                }
+
+                renderOrder(order);
+                startLiveTracking();
+
+                const url = new URL(window.location.href);
+                url.searchParams.set("code", cleanCode);
+                history.replaceState({}, "", url);
+            } catch (error) {
+                console.error("Tracking error:", error);
+
+                document.getElementById("errorTitle").textContent =
+                    "Unable to check your order";
+                document.getElementById("errorMessage").textContent =
+                    "There was a connection problem. Please check your internet connection and try again.";
+                showState("error");
+            } finally {
+                if (!silent) setLoading(false);
+            }
+        }
+
+        trackForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+
+            trackOrder(
+                document.getElementById("trackingCode").value,
+                document.getElementById("customerPhone").value
+            );
+        });
+
+        document.getElementById("refreshButton").addEventListener("click", () => {
+            if (!lastTrackingCode || !lastPhone) {
+                showToast("Enter your tracking details first");
+                return;
+            }
+
+            trackOrder(lastTrackingCode, lastPhone);
+        });
+
+        const params = new URLSearchParams(window.location.search);
+        const codeFromUrl = params.get("code");
+
+        if (codeFromUrl) {
+            document.getElementById("trackingCode").value =
+                codeFromUrl.toUpperCase();
+        }
+
+        window.addEventListener("beforeunload", stopLiveTracking);
+
+        let deferredInstallPrompt = null;
+        const installAppButton = document.getElementById("installAppButton");
+
+        window.addEventListener("beforeinstallprompt", event => {
+            event.preventDefault();
+            deferredInstallPrompt = event;
+            installAppButton.classList.add("show");
+        });
+
+        installAppButton.addEventListener("click", async () => {
+            if (!deferredInstallPrompt) {
+                showToast("Use your browser menu and choose Add to Home screen");
+                return;
+            }
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            installAppButton.classList.remove("show");
+        });
+
+        window.addEventListener("appinstalled", () => {
+            installAppButton.classList.remove("show");
+            showToast("Amza's Cafe app installed successfully");
+        });
+
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register("./service-worker.js")
+                    .catch(error => console.error("Service worker failed:", error));
+            });
+        }
+
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "Amza's Cafe Fast Food",
+  "short_name": "Amza's Cafe",
+  "description": "Order and track deliveries from Amza's Cafe Fast Food.",
+  "start_url": "./track-order.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0d0d0d",
+  "theme_color": "#e73321",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
